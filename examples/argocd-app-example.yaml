@@ -1,0 +1,55 @@
+# Example ArgoCD Application manifest
+# This shows how to deploy applications using ArgoCD after setup
+
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: example-app
+  namespace: argocd
+  labels:
+    environment: dev
+spec:
+  project: default
+  
+  # Source repository
+  source:
+    repoURL: https://github.com/your-org/your-app
+    targetRevision: HEAD
+    path: k8s/overlays/dev
+    
+    # For Helm charts, use:
+    # helm:
+    #   valueFiles:
+    #   - values-dev.yaml
+    
+    # For Kustomize, use:
+    # kustomize:
+    #   images:
+    #   - your-app:v1.0.0
+  
+  # Destination cluster
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: default
+  
+  # Sync policy
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    syncOptions:
+    - CreateNamespace=true
+    - PrunePropagationPolicy=foreground
+    - PruneLast=true
+    
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+---
+# Example of how to apply this:
+# kubectl --context k3d-dev apply -f examples/argocd-app-example.yaml
